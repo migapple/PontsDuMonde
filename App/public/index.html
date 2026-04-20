@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Ponts du Monde</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+:root{--bg:#0a0a0f;--s:#13131a;--s2:#1c1c28;--gold:#c9a84c;--g2:#e8c97a;--tx:#e8e0d0;--t2:#9a9080;--r:10px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:Georgia,serif;color:var(--tx)}
+#app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.hdr{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:10px;padding-left:16px;padding-right:16px;background:var(--bg);border-bottom:1px solid #2a2a3a;flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+.hdr-t{font-size:1.25rem;font-weight:bold;color:var(--gold);letter-spacing:.04em}
+.hdr-s{font-size:.62rem;color:var(--t2);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+.hdr-r{display:flex;gap:10px;align-items:center}
+.bi{background:none;border:none;font-size:1.3rem;cursor:pointer;padding:4px;color:var(--gold)}
+.tabs{display:flex;background:var(--s);border-bottom:1px solid #2a2a3a;flex-shrink:0}
+.tab{flex:1;padding:10px 4px;text-align:center;font-size:.7rem;cursor:pointer;color:var(--t2);border-bottom:2px solid transparent;transition:all .2s;letter-spacing:.06em;text-transform:uppercase;user-select:none}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);background:var(--s2)}
+.main{flex:1;overflow:hidden;position:relative}
+.sc{display:none;position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.sc.active{display:block}
+.fb{padding:10px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-bottom:1px solid #1a1a25}
+.fb::-webkit-scrollbar{display:none}
+.fbt{flex-shrink:0;padding:5px 12px;border-radius:20px;border:1px solid #3a3a50;background:var(--s);color:var(--t2);font-size:.72rem;cursor:pointer;transition:all .2s;white-space:nowrap;font-family:Georgia,serif}
+.fbt.active{background:var(--gold);color:var(--bg);border-color:var(--gold);font-weight:bold}
+.grid{padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--s);border-radius:var(--r);border:1px solid #2a2a38;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;display:flex;height:90px}
+.card:active{transform:scale(.98)}.card:hover{border-color:var(--gold)}
+.cimg{width:100px;min-width:100px;background:var(--s2);overflow:hidden}
+.cimg img{width:100%;height:100%;object-fit:cover;display:block}
+.cph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;background:linear-gradient(135deg,#1a1a28,#0d0d18)}
+.cinf{flex:1;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.cn{font-size:.88rem;color:var(--g2);font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc{font-size:.7rem;color:var(--t2)}.cm{font-size:.68rem;color:var(--t2)}
+.cb{display:inline-block;font-size:.6rem;padding:2px 7px;border-radius:10px;background:rgba(201,168,76,.12);color:var(--gold);border:1px solid rgba(201,168,76,.25);margin-top:3px}
+.ov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ov.open{display:block}
+.ovc{background:var(--s);min-height:100vh;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.ovh{padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:var(--bg);border-bottom:1px solid #2a2a3a;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+.bk{background:none;border:none;color:var(--gold);font-size:1.5rem;cursor:pointer;padding:0;line-height:1}
+.ovt{font-size:1rem;color:var(--g2);font-weight:bold;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh{width:100%;height:220px;background:var(--s2);overflow:hidden}
+.dh img{width:100%;height:100%;object-fit:cover}
+.dhp{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:5rem;background:linear-gradient(135deg,#1a1a28,#0d0d18)}
+.db{padding:16px}
+.dn{font-size:1.3rem;color:var(--g2);font-weight:bold;margin-bottom:4px}
+.dl{font-size:.82rem;color:var(--t2);margin-bottom:14px}
+.ds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.sb{background:var(--s2);border-radius:8px;padding:10px 12px;border:1px solid #2a2a3a}
+.sl{font-size:.6rem;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.sv{font-size:.88rem;color:var(--gold);font-weight:bold}
+.sep{width:40px;height:2px;background:var(--gold);margin:12px 0;border-radius:1px}
+.dd{font-size:.85rem;color:var(--tx);line-height:1.68;border-top:1px solid #2a2a3a;padding-top:14px}
+.mc{padding:12px;display:flex;flex-direction:column;gap:10px}
+#mapLeaflet{width:100%;height:100%;z-index:1}
+.leaflet-popup-content-wrapper{background:var(--s);color:var(--tx);border:1px solid var(--gold);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.6)}
+.leaflet-popup-content{margin:10px 14px;font-family:Georgia,serif}
+.leaflet-popup-tip{background:var(--s)}
+.map-popup-name{font-size:.9rem;font-weight:bold;color:var(--gold);margin-bottom:3px}
+.map-popup-loc{font-size:.72rem;color:var(--t2);margin-bottom:6px}
+.map-popup-btn{display:inline-block;padding:5px 12px;background:var(--gold);color:var(--bg);border:none;border-radius:6px;font-size:.75rem;font-weight:bold;cursor:pointer;font-family:Georgia,serif}
+.leaflet-container{background:#0d0d18}
+.mi{font-size:.78rem;color:var(--t2);text-align:center;padding:6px}
+.mrs{background:var(--s);border-radius:var(--r);border:1px solid #2a2a38;overflow:hidden}
+.mrt{background:var(--s2);padding:10px 14px;font-size:.78rem;color:var(--gold);font-weight:bold;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid #2a2a3a}
+.mrr{padding:10px 14px;border-bottom:1px solid #1e1e2a;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background .15s}
+.mrr:last-child{border-bottom:none}.mrr:active{background:var(--s2)}
+.mrn{font-size:.85rem;color:var(--tx)}.mrl{font-size:.7rem;color:var(--t2)}.mra{color:var(--gold)}
+.qc{padding:16px;display:flex;flex-direction:column;gap:14px}
+.qsb{background:var(--s);border-radius:var(--r);padding:14px 16px;border:1px solid #2a2a38;display:flex;justify-content:space-between;align-items:center}
+.qsl{font-size:.72rem;color:var(--t2);text-transform:uppercase;letter-spacing:.08em}
+.qsv{font-size:1.4rem;color:var(--gold);font-weight:bold}
+.qk{background:var(--s);border-radius:var(--r);border:1px solid #2a2a38;padding:18px 16px}
+.qn{font-size:.62rem;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.qq{font-size:.98rem;color:var(--tx);line-height:1.5;margin-bottom:16px;min-height:50px}
+.qa-w{display:flex;flex-direction:column;gap:8px}
+.qa{padding:12px 14px;border-radius:8px;border:1px solid #3a3a50;background:var(--s2);color:var(--tx);font-size:.86rem;cursor:pointer;transition:all .2s;font-family:Georgia,serif;text-align:left}
+.qa.ok{background:rgba(76,160,76,.2);border-color:#4ca04c;color:#8ddc8d}
+.qa.ko{background:rgba(160,60,60,.2);border-color:#a03c3c;color:#e08080}
+.qa.dis{cursor:default}
+.qfb{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:.8rem;line-height:1.5;display:none}
+.qfb.show{display:block}.qfb.ofb{background:rgba(76,160,76,.1);color:#8ddc8d;border:1px solid rgba(76,160,76,.25)}.qfb.xfb{background:rgba(160,60,60,.1);color:#e08080;border:1px solid rgba(160,60,60,.25)}
+.qnx{padding:12px;background:var(--gold);color:var(--bg);border:none;border-radius:8px;font-size:.88rem;font-weight:bold;cursor:pointer;width:100%;margin-top:12px;font-family:Georgia,serif;display:none}
+.qnx.show{display:block}
+.qend{display:none;text-align:center;padding:20px}.qend.show{display:block}
+.qes{font-size:2.5rem;color:var(--gold);font-weight:bold}
+.qem{color:var(--t2);font-size:.9rem;margin:8px 0 16px}
+.rbt{padding:12px 24px;background:var(--gold);color:var(--bg);border:none;border-radius:8px;font-size:.9rem;font-weight:bold;cursor:pointer;font-family:Georgia,serif}
+#sov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:200}
+#sov.open{display:block}
+.ssh{position:absolute;bottom:0;left:0;right:0;background:var(--s);border-radius:16px 16px 0 0;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.stb{padding:16px;border-bottom:1px solid #2a2a3a;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--s);z-index:5}
+.stit{font-size:1.05rem;color:var(--gold);font-weight:bold}
+.scx{background:none;border:none;color:var(--t2);font-size:1.5rem;cursor:pointer;padding:0}
+.si{padding:12px 16px}
+.sst{font-size:.68rem;color:var(--t2);text-transform:uppercase;letter-spacing:.1em;margin:14px 0 8px;padding-bottom:4px;border-bottom:1px solid #2a2a3a}
+.sar{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1a1a25;cursor:pointer}
+.sar:last-child{border-bottom:none}.sar:active{background:var(--s2)}
+.sai{width:44px;height:44px;border-radius:10px;background:var(--s2);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.sai img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.san{font-size:.84rem;color:var(--tx);flex:1}
+.saa{color:var(--gold);font-size:.9rem;flex-shrink:0}
+.sbw{text-align:center;padding:18px 0 8px}
+.sbw img{height:40px}
+.spr{text-align:center;padding:6px 0 10px}
+.spr a{font-size:.72rem;color:var(--t2);text-decoration:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div>
+      <div class="hdr-t">&#127751; <span id="aT">Ponts du Monde</span></div>
+      <div class="hdr-s" id="aS">40 grands ponts &middot; 6 continents</div>
+    </div>
+    <div class="hdr-r">
+      <button class="bi" onclick="toggleLang()" id="lBtn">&#127468;&#127463;</button>
+      <button class="bi" onclick="openSettings()">&#9881;&#65039;</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="showTab(0)" id="t0">Ponts</div>
+    <div class="tab" onclick="showTab(1)" id="t1">Carte</div>
+    <div class="tab" onclick="showTab(2)" id="t2">Quiz</div>
+  </div>
+  <div class="main" id="mainScroll">
+    <div class="sc active" id="sc0">
+      <div class="fb" id="filterBar"></div>
+      <div class="grid" id="bridgesGrid"></div>
+    </div>
+    <div class="sc" id="sc1"><div id="mapLeaflet"></div></div>
+    <div class="sc" id="sc2">
+      <div class="qc">
+        <div class="qsb">
+          <div><div class="qsl" id="ql0">Score</div><div class="qsv" id="qScore">0 / 0</div></div>
+          <div><div class="qsl" id="ql1">Question</div><div class="qsv" id="qProg">1 / 10</div></div>
+        </div>
+        <div class="qk" id="qCard">
+          <div class="qn" id="qNum">Question 1/10</div>
+          <div class="qq" id="qQ">...</div>
+          <div class="qa-w" id="qA"></div>
+          <div class="qfb" id="qFb"></div>
+          <button class="qnx" id="qNxt" onclick="nextQ()">Suivant</button>
+        </div>
+        <div class="qend" id="qEnd">
+          <div class="qes" id="qES"></div>
+          <div class="qem" id="qEM"></div>
+          <button class="rbt" onclick="startQuiz()">&#128260; <span id="qRL">Recommencer</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="detOv">
+  <div class="ovc">
+    <div class="ovh">
+      <button class="bk" onclick="closeDet()">&#8592;</button>
+      <div class="ovt" id="detT"></div>
+    </div>
+    <div class="dh" id="detH"></div>
+    <div class="db">
+      <div class="dn" id="detN"></div>
+      <div class="dl" id="detL"></div>
+      <div class="ds" id="detS"></div>
+      <div class="sep"></div>
+      <div class="dd" id="detD"></div>
+    </div>
+  </div>
+</div>
+
+<div id="sov">
+  <div class="ssh">
+    <div class="stb">
+      <div class="stit" id="sTitle">&#9881;&#65039; Param&egrave;tres</div>
+      <button class="scx" onclick="closeSett()">&#10005;</button>
+    </div>
+    <div class="si">
+      <div class="sst" id="sAppsL">Nos autres apps</div>
+      <div id="sAppsList"></div>
+      <div class="sbw"><img src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/fr-fr" alt="App Store"></div>
+      <div class="spr"><a href="#" onclick="window.open('https://migapple.github.io','_blank');return false;">Politique de confidentialit&eacute;</a></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+var BD=[
+{i:1,lat:44.0791,lng:3.0116,f:"&#127467;&#127479;",rF:"Europe",rE:"Europe",tF:"Haubans",tE:"Cable-stayed",y:2004,l:2460,h:343,sp:342,nF:"Viaduc de Millau",nE:"Millau Viaduct",cF:"France",cE:"France",dF:"Le viaduc de Millau franchit la vallee du Tarn en Aveyron. Concu par Norman Foster et Michel Virlogeux, ses pylones atteignent 343 m. Chef-d'oeuvre d'ingenierie inaugure en 2004.",dE:"The Millau Viaduct spans the Tarn valley. Designed by Norman Foster and Michel Virlogeux, its pylons reach 343 m. An engineering masterpiece opened in 2004.",w:"Millau_Viaduct"},
+{i:2,lat:37.8199,lng:-122.4783,f:"&#127482;&#127480;",rF:"Amerique",rE:"Americas",tF:"Suspension",tE:"Suspension",y:1937,l:2737,h:227,sp:1280,nF:"Golden Gate",nE:"Golden Gate Bridge",cF:"Etats-Unis",cE:"United States",dF:"Symbole de San Francisco, le Golden Gate relie la ville a Marin County. Ses pylones Art Deco orange se detachent dans le brouillard typique de la baie.",dE:"San Francisco's iconic Golden Gate Bridge connects the city to Marin County. Its orange Art Deco towers stand out in the bay's characteristic fog.",w:"Golden_Gate_Bridge"},
+{i:3,lat:51.5055,lng:-0.0754,f:"&#127468;&#127463;",rF:"Europe",rE:"Europe",tF:"Pont-levis",tE:"Bascule",y:1894,l:244,h:65,sp:61,nF:"Tower Bridge",nE:"Tower Bridge",cF:"Royaume-Uni",cE:"United Kingdom",dF:"Le Tower Bridge est l'un des monuments les plus reconnaissables de Londres. Ce pont-levis neo-gothique s'ouvre encore pour laisser passer les navires sur la Tamise.",dE:"Tower Bridge is one of London's most recognizable landmarks. This neo-Gothic bascule bridge still opens for large vessels on the Thames.",w:"Tower_Bridge"},
+{i:4,lat:-33.8523,lng:151.2108,f:"&#127462;&#127482;",rF:"Oceanie",rE:"Oceania",tF:"Arc acier",tE:"Steel arch",y:1932,l:1149,h:134,sp:503,nF:"Pont de Sydney",nE:"Sydney Harbour Bridge",cF:"Australie",cE:"Australia",dF:"Le Sydney Harbour Bridge est le plus grand pont en arc d'acier au monde. Surnomme The Coathanger, les visiteurs peuvent grimper sur son arche.",dE:"Sydney Harbour Bridge is the world's largest steel arch bridge, nicknamed The Coathanger. Visitors can climb its arch for stunning Opera House views.",w:"Sydney_Harbour_Bridge"},
+{i:5,lat:40.7061,lng:-73.9969,f:"&#127482;&#127480;",rF:"Amerique",rE:"Americas",tF:"Suspension",tE:"Suspension",y:1883,l:1834,h:84,sp:486,nF:"Pont de Brooklyn",nE:"Brooklyn Bridge",cF:"Etats-Unis",cE:"United States",dF:"Premier pont suspendu en acier du monde, le Brooklyn Bridge relie Manhattan a Brooklyn depuis 1883. Ses pylones neo-gothiques en granit sont un chef-d'oeuvre.",dE:"The world's first steel suspension bridge, linking Manhattan to Brooklyn since 1883. Its neo-Gothic granite towers are a masterpiece of the industrial era.",w:"Brooklyn_Bridge"},
+{i:6,lat:41.0773,lng:29.0619,f:"&#127481;&#127479;",rF:"Asie",rE:"Asia",tF:"Suspension",tE:"Suspension",y:1988,l:1510,h:105,sp:1090,nF:"Pont Fatih Sultan Mehmet",nE:"Fatih Sultan Mehmet Bridge",cF:"Turquie",cE:"Turkey",dF:"Le pont Fatih Sultan Mehmet relie l'Europe a l'Asie au-dessus du Bosphore a Istanbul. Il porte le nom du sultan qui conquit Constantinople en 1453.",dE:"Connects Europe and Asia over the Bosphorus in Istanbul, named after the sultan who conquered Constantinople in 1453.",w:"Fatih_Sultan_Mehmet_Bridge"},
+{i:7,lat:55.6268,lng:12.9299,f:"&#127465;&#127472;",rF:"Europe",rE:"Europe",tF:"Haubans",tE:"Cable-stayed",y:2000,l:7845,h:204,sp:490,nF:"Viaduc de l'Oresund",nE:"Oresund Bridge",cF:"Danemark/Suede",cE:"Denmark/Sweden",dF:"L'Oresund relie Copenhague a Malmo en combinant pont et tunnel sous-marin. La serie televisee nordique homonyme a rendu ce pont celebre dans le monde entier.",dE:"Connects Copenhagen to Malmo via a bridge and undersea tunnel. The eponymous Nordic TV series made this bridge world-famous.",w:"Øresund_Bridge"},
+{i:8,lat:38.3194,lng:21.7674,f:"&#127468;&#127479;",rF:"Europe",rE:"Europe",tF:"Haubans",tE:"Cable-stayed",y:2004,l:2880,h:220,sp:560,nF:"Pont de Rion-Antirion",nE:"Rio-Antirrio Bridge",cF:"Grece",cE:"Greece",dF:"Le pont de Rion-Antirion franchit le golfe de Corinthe. Concu pour resister aux seismes, il a ete inaugure pour les JO d'Athenes 2004.",dE:"Spans the Gulf of Corinth, earthquake-resistant by design. Inaugurated for the 2004 Athens Olympics.",w:"Rio-Antirrio_bridge"},
+{i:9,lat:30.428,lng:120.864,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Haubans",tE:"Cable-stayed",y:2008,l:36000,h:62,sp:448,nF:"Pont Baie de Hangzhou",nE:"Hangzhou Bay Bridge",cF:"Chine",cE:"China",dF:"Avec ses 36 km, ce pont est l'un des plus longs ponts maritimes au monde. Il franchit la baie de Hangzhou, reduisant la distance entre Shanghai et Ningbo.",dE:"At 36 km, one of the world's longest sea crossings, spanning Hangzhou Bay between Shanghai and Ningbo.",w:"Hangzhou_Bay_Bridge"},
+{i:10,lat:34.6169,lng:135.0156,f:"&#127471;&#127477;",rF:"Asie",rE:"Asia",tF:"Suspension",tE:"Suspension",y:1998,l:3911,h:298,sp:1991,nF:"Pont Akashi Kaikyo",nE:"Akashi Kaikyo Bridge",cF:"Japon",cE:"Japan",dF:"Le pont Akashi Kaikyo detient le record mondial de portee centrale : 1991 m. Concu pour resister aux typhons et seismes, il relie Kobe a l'ile d'Awaji.",dE:"Holds the world record for main span at 1,991 m. Designed to withstand typhoons and earthquakes, connecting Kobe to Awaji Island.",w:"Akashi_Kaikyō_Bridge"},
+{i:11,lat:31.8667,lng:119.5,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Viaduc ferroviaire",tE:"Railway viaduct",y:2011,l:164800,h:31,sp:80,nF:"Viaduc Danyang-Kunshan",nE:"Danyang-Kunshan Bridge",cF:"Chine",cE:"China",dF:"Le viaduc Danyang-Kunshan est le pont le plus long du monde : 164,8 km. Partie de la LGV Pekin-Shanghai, 10000 ouvriers le construisirent en quatre ans.",dE:"The world's longest bridge at 164.8 km. Part of the Beijing-Shanghai high-speed railway, built by 10,000 workers in four years.",w:"Danyang–Kunshan_Grand_Bridge"},
+{i:12,lat:31.1119,lng:121.3931,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Arc acier",tE:"Steel arch",y:2003,l:3900,h:100,sp:550,nF:"Pont de Lupu",nE:"Lupu Bridge",cF:"Chine",cE:"China",dF:"Le pont de Lupu a Shanghai fut a son inauguration le plus grand pont en arc du monde (550 m). Les visiteurs peuvent gravir son arche pour une vue panoramique.",dE:"Was the world's largest arch bridge at its opening (550 m). Visitors can climb to the arch top for panoramic Shanghai views.",w:"Lupu_Bridge"},
+{i:13,lat:22.354,lng:114.054,f:"&#127469;&#127472;",rF:"Asie",rE:"Asia",tF:"Suspension",tE:"Suspension",y:1997,l:2160,h:206,sp:1377,nF:"Pont Tsing Ma",nE:"Tsing Ma Bridge",cF:"Hong Kong",cE:"Hong Kong",dF:"Le pont Tsing Ma est l'un des plus longs ponts suspendus a double usage (route et rail). Il donne acces a l'aeroport international de Hong Kong.",dE:"One of the world's longest dual-purpose suspension bridges (road and rail), providing access to Hong Kong International Airport.",w:"Tsing_Ma_Bridge"},
+{i:14,lat:60.109,lng:6.435,f:"&#127475;&#127476;",rF:"Europe",rE:"Europe",tF:"Suspension",tE:"Suspension",y:2013,l:1380,h:202,sp:1310,nF:"Pont Hardanger",nE:"Hardanger Bridge",cF:"Norvege",cE:"Norway",dF:"Le pont Hardanger franchit le Hardangerfjord, l'un des plus profonds fjords de Norvege. Avec 1310 m de portee centrale, c'est le dixieme plus long pont suspendu.",dE:"Spans the Hardangerfjord, one of Norway's deepest fjords. With a 1,310 m main span, it is the tenth longest suspension bridge.",w:"Hardanger_Bridge"},
+{i:15,lat:38.691,lng:-9.099,f:"&#127477;&#127481;",rF:"Europe",rE:"Europe",tF:"Haubans",tE:"Cable-stayed",y:1998,l:17185,h:155,sp:420,nF:"Pont Vasco de Gama",nE:"Vasco da Gama Bridge",cF:"Portugal",cE:"Portugal",dF:"Le pont Vasco de Gama (17 km) est le plus long pont d'Europe. Inaugure en 1998 pour les 500 ans du voyage de Vasco de Gama, il traverse l'estuaire du Tage.",dE:"Europe's longest bridge at 17 km. Inaugurated in 1998 to mark 500 years since Vasco da Gama's voyage to India.",w:"Vasco_da_Gama_Bridge"},
+{i:16,lat:45.3483,lng:36.7375,f:"&#127479;&#127482;",rF:"Europe",rE:"Europe",tF:"Arc mixte",tE:"Arch",y:2018,l:19000,h:35,sp:227,nF:"Pont de Crimee",nE:"Crimean Bridge",cF:"Russie",cE:"Russia",dF:"Le pont de Crimee (19 km) est le plus long pont d'Europe. Sa construction controversee suite a l'annexion de la Crimee fit l'objet de nombreuses sanctions.",dE:"Europe's longest bridge at 19 km. Its controversial construction following Russia's annexation of Crimea prompted numerous international sanctions.",w:"Crimean_Bridge"},
+{i:17,lat:32.078,lng:121.082,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Haubans",tE:"Cable-stayed",y:2008,l:8206,h:306,sp:1088,nF:"Pont de Sutong",nE:"Sutong Bridge",cF:"Chine",cE:"China",dF:"Le pont de Sutong sur le Yangtze detenait la plus grande portee mondiale a haubans (1088 m). Ses pylones de 306 m restent un record mondial.",dE:"Held the world record cable-stayed span at its opening (1,088 m). Its 306 m pylons remain a world record.",w:"Sutong_Bridge"},
+{i:18,lat:49.4327,lng:0.2832,f:"&#127467;&#127479;",rF:"Europe",rE:"Europe",tF:"Haubans",tE:"Cable-stayed",y:1995,l:2141,h:215,sp:856,nF:"Pont de Normandie",nE:"Normandy Bridge",cF:"France",cE:"France",dF:"Le pont de Normandie franchit l'estuaire de la Seine entre Honfleur et Le Havre. A son inauguration en 1995 c'etait le plus grand pont a haubans du monde (856 m).",dE:"Spans the Seine estuary between Honfleur and Le Havre. At its 1995 opening it was the world's longest cable-stayed bridge (856 m).",w:"Normandy_Bridge"},
+{i:19,lat:46.2333,lng:-63.7833,f:"&#127464;&#127462;",rF:"Amerique",rE:"Americas",tF:"Poutre beton",tE:"Concrete beam",y:1997,l:12900,h:60,sp:250,nF:"Pont de la Confederation",nE:"Confederation Bridge",cF:"Canada",cE:"Canada",dF:"Le pont de la Confederation (12,9 km) est le plus long pont en eau froide du monde. Il relie l'Ile-du-Prince-Edouard au Nouveau-Brunswick.",dE:"The world's longest bridge over ice-covered water (12.9 km), connecting Prince Edward Island to New Brunswick.",w:"Confederation_Bridge"},
+{i:20,lat:56.001,lng:-3.387,f:"🏴",rF:"Europe",rE:"Europe",tF:"Cantilever acier",tE:"Cantilever",y:1890,l:2467,h:110,sp:521,nF:"Forth Bridge",nE:"Forth Bridge",cF:"Ecosse",cE:"Scotland",dF:"Le Forth Bridge est le premier grand pont en acier au monde. Classe au patrimoine mondial UNESCO depuis 2015, c'est l'un des plus beaux ponts jamais construits.",dE:"The world's first major steel bridge. A UNESCO World Heritage Site since 2015, often cited as one of the most beautiful bridges ever built.",w:"Forth_Bridge"},
+{i:21,lat:50.0865,lng:14.4117,f:"&#127464;&#127487;",rF:"Europe",rE:"Europe",tF:"Pierre medieval",tE:"Medieval stone",y:1402,l:516,h:13,sp:23,nF:"Pont Charles",nE:"Charles Bridge",cF:"Tcheque",cE:"Czech Republic",dF:"Le pont Charles est le pont medieval emblematique de Prague sur la Vltava. Commande par Charles IV en 1357, ses 30 statues baroques le rendent unique en Europe.",dE:"Prague's iconic medieval bridge over the Vltava. Commissioned by Charles IV in 1357, its 30 Baroque statues make it unique in Europe.",w:"Charles_Bridge"},
+{i:22,lat:43.7679,lng:11.2531,f:"&#127470;&#127481;",rF:"Europe",rE:"Europe",tF:"Pierre medieval",tE:"Medieval stone",y:1345,l:95,h:10,sp:30,nF:"Ponte Vecchio",nE:"Ponte Vecchio",cF:"Italie",cE:"Italy",dF:"Le Ponte Vecchio est le plus vieux pont de Florence sur l'Arno (1345). Celebre pour ses boutiques d'orfevres, seul pont florentin a avoir survecu a la Seconde Guerre mondiale.",dE:"Florence's oldest bridge (1345), famous for its goldsmiths' shops and the only Florentine bridge to survive World War II.",w:"Ponte_Vecchio"},
+{i:23,lat:25.9617,lng:105.432,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Haubans",tE:"Cable-stayed",y:2016,l:1341,h:565,sp:720,nF:"Pont Beipanjiang",nE:"Beipanjiang Bridge",cF:"Chine",cE:"China",dF:"Le pont Beipanjiang est le pont le plus haut du monde : 565 m au-dessus du canyon dans le Guizhou. Sa construction dans ce terrain escarpe est un defi technique majeur.",dE:"The world's highest bridge at 565 m above the canyon in Guizhou province. Its construction in rugged terrain was a major engineering challenge.",w:"Duge_Bridge"},
+{i:24,lat:22.285,lng:113.942,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Traversee maritime",tE:"Sea crossing",y:2018,l:55000,h:92,sp:280,nF:"Pont HK-Zhuhai-Macao",nE:"HK-Zhuhai-Macao Bridge",cF:"Chine",cE:"China",dF:"Le plus long pont maritime du monde (55 km) comprend un tunnel sous-marin de 6,7 km. Des dizaines de milliers d'ouvriers l'ont construit sur plus de dix ans.",dE:"The world's longest sea crossing (55 km) includes a 6.7 km undersea tunnel, built by tens of thousands of workers over ten years.",w:"Hong_Kong–Zhuhai–Macau_Bridge"},
+{i:25,lat:43.115,lng:131.89,f:"&#127479;&#127482;",rF:"Asie",rE:"Asia",tF:"Haubans",tE:"Cable-stayed",y:2012,l:3100,h:324,sp:1104,nF:"Pont de Russky",nE:"Russky Bridge",cF:"Russie",cE:"Russia",dF:"Le pont de Russky relie Vladivostok a l'ile de Russky. Ses pylones de 324 m et sa portee de 1104 m en font l'un des plus grands ponts a haubans du monde.",dE:"Connects Vladivostok to Russky Island. Its 324 m pylons and 1,104 m span make it one of the world's largest cable-stayed bridges.",w:"Russky_Bridge"},
+{i:26,lat:38.689,lng:-9.177,f:"&#127477;&#127481;",rF:"Europe",rE:"Europe",tF:"Suspension",tE:"Suspension",y:1966,l:2278,h:190,sp:1013,nF:"Pont 25 de Abril",nE:"25 de Abril Bridge",cF:"Portugal",cE:"Portugal",dF:"Le pont 25 de Abril a Lisbonne ressemble au Golden Gate, concu par le meme cabinet. Son nom commemore la Revolution des OEillets du 25 avril 1974.",dE:"Lisbon's 25 de Abril Bridge resembles the Golden Gate, designed by the same firm. Named after the Carnation Revolution of 25 April 1974.",w:"25_de_Abril_Bridge"},
+{i:27,lat:29.25,lng:110.43,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Verre pietonnier",tE:"Glass pedestrian",y:2016,l:430,h:300,sp:430,nF:"Pont de verre Zhangjiajie",nE:"Zhangjiajie Glass Bridge",cF:"Chine",cE:"China",dF:"Le plus long et le plus haut pont de verre pietonnier au monde, suspendu a 300 m au-dessus du parc national de Zhangjiajie - decor du film Avatar.",dE:"The world's longest and highest glass pedestrian bridge, suspended 300 m above Zhangjiajie National Park, which inspired Avatar's scenery.",w:"Zhangjiajie_Glass_Bridge"},
+{i:28,lat:29.56,lng:106.55,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Arc mixte",tE:"Arch",y:2009,l:932,h:232,sp:552,nF:"Pont de Chaotianmen",nE:"Chaotianmen Bridge",cF:"Chine",cE:"China",dF:"Le pont de Chaotianmen a Chongqing est le plus grand pont en arc routier et ferroviaire (552 m), surpassant le pont de Sydney.",dE:"The world's longest combined road and rail arch bridge (552 m) in Chongqing, surpassing the Sydney Harbour Bridge.",w:"Chaotianmen_Bridge"},
+{i:29,lat:53.3458,lng:-6.2641,f:"&#127470;&#127466;",rF:"Europe",rE:"Europe",tF:"Fonte pietonnier",tE:"Cast iron",y:1816,l:43,h:3,sp:43,nF:"Pont Ha'penny Dublin",nE:"Ha'penny Bridge Dublin",cF:"Irlande",cE:"Ireland",dF:"Le Ha'penny Bridge en fonte blanche est un symbole de Dublin depuis 1816. Son nom vient du demi-penny autrefois percu pour le traverser.",dE:"Dublin's white cast-iron Ha'penny Bridge has been a city symbol since 1816, named after the halfpenny toll once charged to cross it.",w:"Ha'penny_Bridge"},
+{i:30,lat:36.3742,lng:-121.9018,f:"&#127482;&#127480;",rF:"Amerique",rE:"Americas",tF:"Arc beton",tE:"Concrete arch",y:1932,l:218,h:79,sp:120,nF:"Pont Bixby Creek",nE:"Bixby Creek Bridge",cF:"Etats-Unis",cE:"United States",dF:"Le Bixby Creek Bridge sur la Route 1 de Big Sur est l'un des ponts en arc les plus photographiés du monde, avec vue spectaculaire sur le Pacifique.",dE:"Big Sur's Bixby Creek Bridge on Route 1 is one of the world's most photographed arch bridges, with spectacular Pacific Ocean views.",w:"Bixby_Creek_Bridge"},
+{i:31,lat:43.3378,lng:17.8153,f:"&#127463;&#127462;",rF:"Europe",rE:"Europe",tF:"Pierre ottoman",tE:"Ottoman stone",y:1566,l:29,h:21,sp:29,nF:"Stari Most",nE:"Stari Most",cF:"Bosnie",cE:"Bosnia",dF:"Stari Most est un pont ottoman du XVIe siecle a Mostar. Detruit en 1993, reconstruit a l'identique et inaugure en 2004. Patrimoine mondial UNESCO depuis 2005.",dE:"A 16th-century Ottoman bridge in Mostar. Destroyed in 1993 and faithfully rebuilt by 2004. UNESCO World Heritage Site since 2005.",w:"Stari_Most"},
+{i:32,lat:45.438,lng:12.3358,f:"&#127470;&#127481;",rF:"Europe",rE:"Europe",tF:"Pierre Renaissance",tE:"Renaissance stone",y:1591,l:48,h:7,sp:28,nF:"Pont Rialto",nE:"Rialto Bridge",cF:"Italie",cE:"Italy",dF:"Le pont Rialto est le plus ancien des quatre ponts du Grand Canal a Venise (1591). Concu par Antonio da Ponte, ses boutiques sont une tradition depuis des siecles.",dE:"The oldest of Venice's four Grand Canal bridges (1591). Designed by Antonio da Ponte, its shops have been an age-old Venetian tradition.",w:"Rialto_Bridge"},
+{i:33,lat:45.4337,lng:12.3408,f:"&#127470;&#127481;",rF:"Europe",rE:"Europe",tF:"Pierre couvert",tE:"Covered stone",y:1600,l:11,h:7,sp:11,nF:"Pont des Soupirs",nE:"Bridge of Sighs",cF:"Italie",cE:"Italy",dF:"Le pont des Soupirs a Venise reliait le Palais des Doges a la prison. Son nom viendrait des soupirs des condamnes apercevant Venise une derniere fois a travers ses fenetres grillagees.",dE:"Venice's Bridge of Sighs connected the Doge's Palace to the prison. Named after prisoners' sighs at their last glimpse of Venice through barred windows.",w:"Bridge_of_Sighs"},
+{i:34,lat:29.72,lng:110.03,f:"&#127464;&#127475;",rF:"Asie",rE:"Asia",tF:"Suspension",tE:"Suspension",y:2009,l:1222,h:496,sp:900,nF:"Pont Siduhe",nE:"Siduhe Bridge",cF:"Chine",cE:"China",dF:"Le pont Siduhe dans la province du Hubei etait a son inauguration le pont suspendu le plus haut du monde (496 m). Ses cables furent poses par helicoptere.",dE:"Was the world's highest suspension bridge at its 2009 opening (496 m). Its cables were laid by helicopter due to the extreme terrain.",w:"Siduhe_Bridge"},
+{i:35,lat:9.048,lng:-79.696,f:"&#127477;&#127462;",rF:"Amerique",rE:"Americas",tF:"Haubans",tE:"Cable-stayed",y:2004,l:1052,h:184,sp:420,nF:"Pont du Centenaire Panama",nE:"Centennial Bridge Panama",cF:"Panama",cE:"Panama",dF:"Le pont du Centenaire enjambe le canal de Panama cote Pacifique. Inaugure en 2004 pour le centenaire de la Republique du Panama, il est vital pour les transports continentaux.",dE:"Spans the Panama Canal on the Pacific side. Inaugurated in 2004 for Panama's republic centennial, vital for continental transport.",w:"Centennial_Bridge,_Panama"},
+{i:36,lat:41.46,lng:14.52,f:"&#127470;&#127481;",rF:"Europe",rE:"Europe",tF:"Haubans asymetrique",tE:"Asymmetric cable-stayed",y:2004,l:376,h:80,sp:376,nF:"Pont Padre Pio",nE:"Padre Pio Bridge",cF:"Italie",cE:"Italy",dF:"Concu par Santiago Calatrava dans le Molise, le pont Padre Pio est une oeuvre d'art avec son unique pylone incline en forme d'etoile filante.",dE:"Designed by Santiago Calatrava in Molise, the Padre Pio Bridge features a single inclined pylon shaped like a shooting star.",w:"San_Francesco_di_Paola_Bridge"},
+{i:37,lat:48.86,lng:2.3261,f:"&#127467;&#127479;",rF:"Europe",rE:"Europe",tF:"Arc pietonnier",tE:"Pedestrian arch",y:1999,l:140,h:10,sp:106,nF:"Pont de Solferino",nE:"Solferino Bridge",cF:"France",cE:"France",dF:"Le pont de Solferino est un pont pietonnier en arc d'acier reliant le musee d'Orsay aux Tuileries a Paris. Sa double courbure unique au monde vibrait a l'inauguration.",dE:"Paris's Solferino Bridge is a steel arch pedestrian bridge linking the Orsay Museum to the Tuileries. Its unique double-curved design vibrated at opening.",w:"Passerelle_Léopold-Sédar-Senghor"},
+{i:38,lat:41.0465,lng:29.0337,f:"&#127481;&#127479;",rF:"Asie",rE:"Asia",tF:"Suspension",tE:"Suspension",y:1973,l:1560,h:105,sp:1074,nF:"Pont du Bosphore I",nE:"Bosphorus Bridge",cF:"Turquie",cE:"Turkey",dF:"Le premier pont du Bosphore inaugure en 1973 la liaison fixe entre Europe et Asie a Istanbul. Avec le pont Fatih Sultan Mehmet il forme un axe transcontinental unique.",dE:"The first Bosphorus Bridge opened in 1973, the first fixed road link between Europe and Asia in Istanbul.",w:"Bosphorus_Bridge"},
+{i:39,lat:45.05,lng:2.85,f:"&#127467;&#127479;",rF:"Europe",rE:"Europe",tF:"Arc metal Eiffel",tE:"Metal arch Eiffel",y:1885,l:564,h:122,sp:165,nF:"Viaduc de Garabit",nE:"Garabit Viaduct",cF:"France",cE:"France",dF:"Le viaduc de Garabit dans le Cantal fut construit par Gustave Eiffel avant la Tour Eiffel. Suspendu a 122 m au-dessus de la Truyere, c'est un chef-d'oeuvre de fonte et d'acier.",dE:"Built by Gustave Eiffel before the Eiffel Tower. Suspended 122 m above the Truyere river, this cast iron masterpiece symbolizes French industrial heritage.",w:"Garabit_Viaduct"},
+{i:40,lat:39.7283,lng:-6.8972,f:"&#127466;&#127480;",rF:"Europe",rE:"Europe",tF:"Pierre romain",tE:"Roman stone",y:106,l:194,h:48,sp:29,nF:"Pont d'Alcantara",nE:"Alcantara Bridge",cF:"Espagne",cE:"Spain",dF:"Le pont d'Alcantara sur le Tage en Espagne est l'un des mieux conserves parmi les ponts romains. Construit sous Trajan vers 106 ap. J.-C., ses arches en granit defient le temps.",dE:"One of the world's best-preserved Roman bridges, over the Tagus in Spain. Built under Emperor Trajan around 106 AD, its granite arches have stood for centuries.",w:"Alcántara_Bridge"}
+];
+
+var ALL_APPS=[
+{n:"Rois de France",ne:"Kings of France",id:"6761322546"},
+{n:"Presidents Francais",ne:"French Presidents",id:"6761324444"},
+{n:"Senat Paris",ne:"Paris Senate",id:"6761363063"},
+{n:"Assemblee Nationale",ne:"National Assembly",id:"6761361079"},
+{n:"Marechaux Napoleon",ne:"Marshals of Napoleon",id:"6761374601"},
+{n:"Academie francaise",ne:"Academie francaise",id:"6761334922"},
+{n:"Institut de France",ne:"Institut de France",id:"6761769529"},
+{n:"Comedie Francaise",ne:"Comedie Francaise",id:"6761993002"},
+{n:"Pantheon Paris",ne:"Pantheon Paris",id:"6761335268"},
+{n:"Cimetieres Paris",ne:"Paris Cemeteries",id:"6760751055"},
+{n:"Musees Paris",ne:"Paris Museums",id:"6760890465"},
+{n:"Theatres Paris",ne:"Paris Theatres",id:"6760929391"},
+{n:"Scenes Paris",ne:"Paris Stages",id:"6761293938"},
+{n:"Chateaux Loire",ne:"Loire Chateaux",id:"6761421276"},
+{n:"Compositeurs",ne:"Composers",id:"6761656628"},
+{n:"Capitales Europe",ne:"European Capitals",id:"6761421276"},
+{n:"Familles Royales",ne:"Royal Families",id:"6762098486"},
+{n:"Leaders Europeens",ne:"European Leaders",id:"6762263227"},
+{n:"Pays UE",ne:"EU Countries",id:"6762346365"},
+{n:"Presidents Americains",ne:"American Presidents",id:"6762256169"},
+{n:"Etats-Unis",ne:"United States",id:"6762370541"},
+{n:"Basilique Saint-Denis",ne:"Basilica Saint-Denis",id:"6761709149"},
+{n:"Arbres de France",ne:"Trees of France",id:"6761685637"},
+{n:"MesRestaurants",ne:"My Restaurants",id:"6760617965"},
+{n:"Cave Manager",ne:"Cave Manager",id:"6760126279"},
+{n:"Frigo Manager",ne:"Frigo Manager",id:"6759219383"},
+{n:"MediSafe-Pharmacie",ne:"MediSafe Pharmacy",id:"6761271324"},
+{n:"Belote Calc",ne:"Belote Calc",id:"1483084001"},
+{n:"Tarot Calc",ne:"Tarot Calc",id:"1481989301"},
+{n:"Bataille Navale",ne:"Battleship",id:"6762091681"},
+{n:"Dames Checkers",ne:"Checkers",id:"6762076518"},
+{n:"Toi ou Moi",ne:"You or Me",id:"1475884625"}
+];
+
+var T={fr:{aT:"Ponts du Monde",aS:"40 grands ponts \u00b7 6 continents",t0:"Ponts",t1:"Carte",t2:"Quiz",fAll:"Tous",mI:"Explorez les ponts par r\u00e9gion",sc:"Score",sq:"Question",ok:"Bonne r\u00e9ponse !",ko:"Mauvaise r\u00e9ponse.",nx:"Suivant \u25b6",rs:"Recommencer",st:"&#9881;&#65039; Param\u00e8tres",al:"Nos autres apps",yr:"Ann\u00e9e",ln:"Longueur",ht:"Hauteur",sp:"Port\u00e9e",tp:"Type",md:["&#127945; Excellent !","&#129352; Tr\u00e8s bien !","&#129353; Bien !","&#128218; \u00c0 revoir","&#128260; Continuez !"]},en:{aT:"World Bridges",aS:"40 great bridges \u00b7 6 continents",t0:"Bridges",t1:"Map",t2:"Quiz",fAll:"All",mI:"Explore bridges by region",sc:"Score",sq:"Question",ok:"Correct!",ko:"Wrong answer.",nx:"Next \u25b6",rs:"Restart",st:"&#9881;&#65039; Settings",al:"Our other apps",yr:"Year",ln:"Length",ht:"Height",sp:"Span",tp:"Type",md:["&#127945; Excellent!","&#129352; Very good!","&#129353; Good!","&#128218; Keep learning","&#128260; Keep going!"]}};
+
+var lang="fr",activeReg="Tous",curBridge=null;
+var qQs=[],qIdx=0,qScore=0,qAns=false;
+var QT=10;
+var imgC={};
+
+function wikiImg(b,cb){
+  var k=b.w;
+  if(k in imgC){cb(imgC[k]);return;}
+  // URL directe d'image
+  if(k.indexOf("http")===0){imgC[k]=k;cb(k);return;}
+  imgC[k]=null;
+  fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+k.replace(/ /g,"_"))
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var u=d.originalimage?d.originalimage.source:(d.thumbnail?d.thumbnail.source:null);
+      imgC[k]=u;cb(u);
+    })
+    .catch(function(){cb(null);});
+}
+
+function fmtL(m){return m>=1000?(m/1000).toFixed(1)+" km":m+" m";}
+
+function getRegions(){
+  var seen={},res=[];
+  BD.forEach(function(b){if(!seen[b.rF]){seen[b.rF]=1;res.push(b.rF);}});
+  return res;
+}
+
+function renderFilters(){
+  var bar=document.getElementById("filterBar");
+  bar.innerHTML="";
+  var regs=["Tous"].concat(getRegions());
+  regs.forEach(function(r){
+    var btn=document.createElement("button");
+    btn.className="fbt"+(r===activeReg?" active":"");
+    if(r==="Tous") btn.textContent=T[lang].fAll;
+    else btn.textContent=lang==="fr"?r:(BD.find(function(b){return b.rF===r;})||{rE:r}).rE;
+    btn.onclick=(function(reg){return function(){activeReg=reg;renderFilters();renderBridges();};})(r);
+    bar.appendChild(btn);
+  });
+}
+
+function renderBridges(){
+  var grid=document.getElementById("bridgesGrid");
+  grid.innerHTML="";
+  var list=activeReg==="Tous"?BD:BD.filter(function(b){return b.rF===activeReg;});
+  list.forEach(function(b){
+    var card=document.createElement("div");
+    card.className="card";
+    card.onclick=(function(bridge){return function(){openDet(bridge);};})(b);
+
+    var imgDiv=document.createElement("div");
+    imgDiv.className="cimg";
+    imgDiv.innerHTML='<div class="cph">&#127751;</div>';
+
+    var info=document.createElement("div");
+    info.className="cinf";
+    var nameDiv=document.createElement("div");nameDiv.className="cn";nameDiv.textContent=lang==="fr"?b.nF:b.nE;
+    var ctryDiv=document.createElement("div");ctryDiv.className="cc";
+    var flagSpan=document.createElement("span");flagSpan.innerHTML=b.f+" ";
+    ctryDiv.appendChild(flagSpan);
+    ctryDiv.appendChild(document.createTextNode(lang==="fr"?b.cF:b.cE));
+    var bot=document.createElement("div");
+    var meta=document.createElement("div");meta.className="cm";meta.textContent=fmtL(b.l)+" \u00b7 "+b.y;
+    var badge=document.createElement("span");badge.className="cb";badge.textContent=lang==="fr"?b.tF:b.tE;
+    bot.appendChild(meta);bot.appendChild(badge);
+    info.appendChild(nameDiv);info.appendChild(ctryDiv);info.appendChild(bot);
+
+    card.appendChild(imgDiv);card.appendChild(info);
+    grid.appendChild(card);
+
+    wikiImg(b,function(url){if(url)imgDiv.innerHTML='<img src="'+url+'" alt="" loading="lazy">';});
+  });
+}
+
+function openDet(b){
+  curBridge=b;
+  var t=T[lang];
+  document.getElementById("detT").textContent=lang==="fr"?b.nF:b.nE;
+  document.getElementById("detN").textContent=lang==="fr"?b.nF:b.nE;
+  document.getElementById("detL").innerHTML=b.f+" "+(lang==="fr"?b.cF:b.cE)+" \u00b7 "+(lang==="fr"?b.rF:b.rE);
+  var hero=document.getElementById("detH");
+  hero.innerHTML='<div class="dhp">&#127751;</div>';
+  wikiImg(b,function(url){if(url)hero.innerHTML='<img src="'+url+'" alt="">';});
+  document.getElementById("detS").innerHTML=
+    '<div class="sb"><div class="sl">'+t.yr+'</div><div class="sv">'+b.y+'</div></div>'+
+    '<div class="sb"><div class="sl">'+t.tp+'</div><div class="sv">'+(lang==="fr"?b.tF:b.tE)+'</div></div>'+
+    '<div class="sb"><div class="sl">'+t.ln+'</div><div class="sv">'+fmtL(b.l)+'</div></div>'+
+    '<div class="sb"><div class="sl">'+t.ht+'</div><div class="sv">'+b.h+' m</div></div>'+
+    '<div class="sb"><div class="sl">'+t.sp+'</div><div class="sv">'+b.sp+' m</div></div>'+
+    '<div class="sb"><div class="sl" style="font-size:.9rem">'+b.f+'</div><div class="sv">'+(lang==="fr"?b.cF:b.cE)+'</div></div>';
+  document.getElementById("detD").textContent=lang==="fr"?b.dF:b.dE;
+  var ov=document.getElementById("detOv");
+  ov.classList.add("open");ov.scrollTop=0;
+}
+function closeDet(){document.getElementById("detOv").classList.remove("open");}
+
+var leafletMap=null;
+
+function renderMap(){
+  var el=document.getElementById("mapLeaflet");
+  if(!el)return;
+
+  // Initialiser la carte une seule fois
+  if(!leafletMap){
+    leafletMap=L.map("mapLeaflet",{
+      center:[20,10],
+      zoom:2,
+      zoomControl:true,
+      attributionControl:false
+    });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+      maxZoom:18,
+      attribution:''
+    }).addTo(leafletMap);
+
+    // Style custom pour les marqueurs emoji pont
+    BD.forEach(function(b){
+      var icon=L.divIcon({
+        html:'<div style="font-size:1.4rem;line-height:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))">🌉</div>',
+        className:'',
+        iconSize:[28,28],
+        iconAnchor:[14,14],
+        popupAnchor:[0,-14]
+      });
+      var marker=L.marker([b.lat,b.lng],{icon:icon}).addTo(leafletMap);
+      marker.bindPopup(function(){
+        var name=lang==='fr'?b.nF:b.nE;
+        var country=lang==='fr'?b.cF:b.cE;
+        return '<div class="map-popup-name">'+name+'</div>'
+          +'<div class="map-popup-loc">'+b.f+' '+country+' &middot; '+b.y+'</div>'
+          +'<button class="map-popup-btn" onclick="window._openFromMap('+b.i+')">Voir la fiche &rsaquo;</button>';
+      },{maxWidth:220,minWidth:180});
+    });
+  } else {
+    // Rafraîchir les popups si la langue a changé
+    leafletMap.eachLayer(function(l){
+      if(l instanceof L.Marker) l.closePopup();
+    });
+  }
+
+  // Forcer le recalcul de la taille (important après display:none → block)
+  setTimeout(function(){leafletMap.invalidateSize();},100);
+}
+
+// Fonction globale appelée depuis les popups
+window._openFromMap=function(id){
+  var b=BD.find(function(x){return x.i===id;});
+  if(b){
+    leafletMap.closePopup();
+    openDet(b);
+  }
+};
+
+function shuffle(a){return[].concat(a).sort(function(){return Math.random()-.5;});}
+
+function genQuiz(){
+  var types=["year","country","type","length","span"];
+  return shuffle(BD).slice(0,QT).map(function(b){
+    var qt=types[Math.floor(Math.random()*types.length)];
+    var name=lang==="fr"?b.nF:b.nE;
+    var q,correct,opts;
+    if(qt==="year"){
+      q=lang==="fr"?"En quelle annee a ete inaugure le "+name+" ?":"In which year was the "+name+" inaugurated?";
+      correct=String(b.y);
+      opts=shuffle([correct].concat(shuffle(BD.filter(function(x){return x.i!==b.i;})).slice(0,3).map(function(x){return String(x.y);})));
+    }else if(qt==="country"){
+      q=lang==="fr"?"Dans quel pays se trouve le "+name+" ?":"In which country is the "+name+"?";
+      correct=lang==="fr"?b.cF:b.cE;
+      opts=shuffle([correct].concat(shuffle(BD.filter(function(x){return x.i!==b.i&&(lang==="fr"?x.cF:x.cE)!==correct;})).slice(0,3).map(function(x){return lang==="fr"?x.cF:x.cE;})));
+    }else if(qt==="type"){
+      q=lang==="fr"?"Quel est le type du "+name+" ?":"What type is the "+name+"?";
+      correct=lang==="fr"?b.tF:b.tE;
+      opts=shuffle([correct].concat(shuffle(BD.filter(function(x){return x.i!==b.i&&(lang==="fr"?x.tF:x.tE)!==correct;})).slice(0,3).map(function(x){return lang==="fr"?x.tF:x.tE;})));
+    }else if(qt==="length"){
+      q=lang==="fr"?"Quelle est la longueur du "+name+" ?":"What is the length of the "+name+"?";
+      correct=fmtL(b.l);
+      opts=shuffle([correct].concat(shuffle(BD.filter(function(x){return x.i!==b.i;})).slice(0,3).map(function(x){return fmtL(x.l);})));
+    }else{
+      q=lang==="fr"?"Quelle est la portee principale du "+name+" ?":"What is the main span of the "+name+"?";
+      correct=b.sp+" m";
+      opts=shuffle([correct].concat(shuffle(BD.filter(function(x){return x.i!==b.i;})).slice(0,3).map(function(x){return x.sp+" m";})));
+    }
+    return{q:q,ok:correct,opts:opts};
+  });
+}
+
+function startQuiz(){
+  qQs=genQuiz();qIdx=0;qScore=0;qAns=false;
+  document.getElementById("qEnd").classList.remove("show");
+  document.getElementById("qCard").style.display="";
+  document.getElementById("qNxt").textContent=T[lang].nx;
+  document.getElementById("qRL").textContent=T[lang].rs;
+  renderQ();
+}
+
+function renderQ(){
+  if(qIdx>=QT){showQEnd();return;}
+  var q=qQs[qIdx];qAns=false;
+  document.getElementById("qNum").textContent="Question "+(qIdx+1)+" / "+QT;
+  document.getElementById("qQ").textContent=q.q;
+  document.getElementById("qProg").textContent=(qIdx+1)+" / "+QT;
+  document.getElementById("qScore").textContent=qScore+" / "+qIdx;
+  document.getElementById("qFb").className="qfb";
+  document.getElementById("qNxt").className="qnx";
+  var aw=document.getElementById("qA");aw.innerHTML="";
+  q.opts.forEach(function(opt){
+    var btn=document.createElement("button");
+    btn.className="qa";btn.textContent=opt;
+    btn.onclick=(function(o,el){return function(){ansQ(o,el,q);};})(opt,btn);
+    aw.appendChild(btn);
+  });
+}
+
+function ansQ(choice,btn,q){
+  if(qAns)return;qAns=true;
+  var ok=choice===q.ok;
+  if(ok)qScore++;
+  btn.classList.add(ok?"ok":"ko");
+  if(!ok)document.querySelectorAll(".qa").forEach(function(b){if(b.textContent===q.ok)b.classList.add("ok");});
+  document.querySelectorAll(".qa").forEach(function(b){b.classList.add("dis");});
+  var fb=document.getElementById("qFb");
+  fb.textContent=ok?T[lang].ok:T[lang].ko+" \u2192 "+q.ok;
+  fb.className="qfb show "+(ok?"ofb":"xfb");
+  document.getElementById("qScore").textContent=qScore+" / "+(qIdx+1);
+  document.getElementById("qNxt").classList.add("show");
+}
+
+function nextQ(){qIdx++;renderQ();}
+
+function showQEnd(){
+  document.getElementById("qCard").style.display="none";
+  document.getElementById("qEnd").classList.add("show");
+  document.getElementById("qES").textContent=qScore+" / "+QT;
+  var p=qScore/QT,m=T[lang].md;
+  document.getElementById("qEM").innerHTML=p===1?m[0]:p>=.8?m[1]:p>=.6?m[2]:p>=.4?m[3]:m[4];
+}
+
+function showTab(n){
+  for(var i=0;i<3;i++){
+    document.getElementById("t"+i).classList.toggle("active",i===n);
+    document.getElementById("sc"+i).classList.toggle("active",i===n);
+  }
+  document.getElementById("mainScroll").scrollTop=0;
+  if(n===1)renderMap();
+  if(n===2)startQuiz();
+}
+
+function toggleLang(){
+  lang=lang==="fr"?"en":"fr";
+  document.getElementById("lBtn").innerHTML=lang==="fr"?"&#127468;&#127463;":"&#127467;&#127479;";
+  applyLang();
+  var activeTab=document.querySelector(".tab.active");
+  var n=parseInt(activeTab.id.replace("t",""));
+  if(n===1)renderMap();
+  else if(n===2)startQuiz();
+  else{renderFilters();renderBridges();}
+  if(document.getElementById("detOv").classList.contains("open")&&curBridge)openDet(curBridge);
+}
+
+function applyLang(){
+  var t=T[lang];
+  document.getElementById("aT").textContent=t.aT;
+  document.getElementById("aS").textContent=t.aS;
+  document.getElementById("t0").textContent=t.t0;
+  document.getElementById("t1").textContent=t.t1;
+  document.getElementById("t2").textContent=t.t2;
+  document.getElementById("sTitle").innerHTML=t.st;
+  document.getElementById("sAppsL").textContent=t.al;
+}
+
+var settBuilt=false;
+function openSettings(){buildSett();document.getElementById("sov").classList.add("open");}
+function closeSett(){document.getElementById("sov").classList.remove("open");}
+
+function buildSett(){
+  if(settBuilt){
+    document.getElementById("sAppsL").textContent=T[lang].al;
+    var rows=document.querySelectorAll(".san");
+    rows.forEach(function(el,i){el.textContent=lang==="fr"?ALL_APPS[i].n:ALL_APPS[i].ne;});
+    return;
+  }
+  settBuilt=true;
+  var list=document.getElementById("sAppsList");
+  list.innerHTML="";
+  ALL_APPS.forEach(function(app,i){
+    var row=document.createElement("div");row.className="sar";
+    row.onclick=(function(id){return function(){window.open("https://apps.apple.com/app/id"+id,"_system");};})(app.id);
+    var ic=document.createElement("div");ic.className="sai";ic.id="ic_"+i;ic.textContent="\uD83C\uDFDB\uFE0F";
+    var nm=document.createElement("div");nm.className="san";nm.textContent=lang==="fr"?app.n:app.ne;
+    var ar=document.createElement("span");ar.className="saa";ar.textContent="\u203a";
+    row.appendChild(ic);row.appendChild(nm);row.appendChild(ar);
+    list.appendChild(row);
+    var cb="itcb_"+i;
+    window[cb]=function(d){
+      if(d.results&&d.results.length>0){
+        var el=document.getElementById("ic_"+i);
+        if(el){el.textContent="";var img=document.createElement("img");img.src=d.results[0].artworkUrl60;el.appendChild(img);}
+      }
+    };
+    var s=document.createElement("script");
+    s.src="https://itunes.apple.com/lookup?id="+app.id+"&callback="+cb;
+    document.body.appendChild(s);
+  });
+}
+
+document.addEventListener("DOMContentLoaded",function(){
+  applyLang();renderFilters();renderBridges();
+});
+</script>
+</body>
+</html>
